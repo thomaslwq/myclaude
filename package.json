@@ -1,6 +1,6 @@
 {
   "name": "@funnycode/myclaude",
-  "version": "0.1.390",
+  "version": "0.1.391",
   "private": false,
   "description": "An open-source AI coding assistant in your terminal - powered by Claude",
   "license": "MIT",
@@ -50,7 +50,7 @@
     "@anthropic-ai/claude-agent-sdk": "0.3.207",
     "@anthropic-ai/mcpb": "2.1.2",
     "@anthropic-ai/sandbox-runtime": "0.0.44",
-    "@anthropic-ai/sdk": "0.111.0",
+    "@anthropic-ai/sdk": "0.137.0",
     "@aws-sdk/client-bedrock-runtime": "3.1020.0",
     "@commander-js/extra-typings": "14.0.0",
     "@growthbook/growthbook": "1.6.5",
