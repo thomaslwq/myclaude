@@ -7,8 +7,32 @@
  * Last verified: 2025-12-22
  * Source: api/api/schemas/messages/blocks/ and api/api/config.py
  *
+ * Dynamic overrides: Each limit can be overridden via an environment variable
+ * (e.g. API_IMAGE_MAX_BASE64_SIZE=10485760) to allow runtime configuration
+ * without code changes. If the env var is unset or invalid, the default is used.
+ *
  * Future: See issue #13240 for dynamic limits fetching from server.
  */
+
+/**
+ * Reads a numeric environment variable and returns the parsed value,
+ * or the provided default if the env var is unset or not a valid number.
+ *
+ * @param name - The environment variable name.
+ * @param defaultValue - The fallback value if the env var is missing/invalid.
+ * @returns The parsed number or the default.
+ */
+function getEnvNumber(name: string, defaultValue: number): number {
+  const raw = process.env[name]
+  if (raw === undefined || raw === '') {
+    return defaultValue
+  }
+  const parsed = Number(raw)
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return defaultValue
+  }
+  return parsed
+}
 
 // =============================================================================
 // IMAGE LIMITS
@@ -18,8 +42,10 @@
  * Maximum base64-encoded image size (API enforced).
  * The API rejects images where the base64 string length exceeds this value.
  * Note: This is the base64 length, NOT raw bytes. Base64 increases size by ~33%.
+ *
+ * Override via env var: API_IMAGE_MAX_BASE64_SIZE
  */
-export const API_IMAGE_MAX_BASE64_SIZE = 5 * 1024 * 1024 // 5 MB
+export const API_IMAGE_MAX_BASE64_SIZE = getEnvNumber('API_IMAGE_MAX_BASE64_SIZE', 5 * 1024 * 1024) // 5 MB
 
 /**
  * Target raw image size to stay under base64 limit after encoding.
@@ -38,9 +64,11 @@ export const IMAGE_TARGET_RAW_SIZE = (API_IMAGE_MAX_BASE64_SIZE * 3) / 4 // 3.75
  *
  * The API_IMAGE_MAX_BASE64_SIZE (5MB) is the actual hard limit that causes
  * API errors if exceeded.
+ *
+ * Override via env vars: IMAGE_MAX_WIDTH, IMAGE_MAX_HEIGHT
  */
-export const IMAGE_MAX_WIDTH = 2000
-export const IMAGE_MAX_HEIGHT = 2000
+export const IMAGE_MAX_WIDTH = getEnvNumber('IMAGE_MAX_WIDTH', 2000)
+export const IMAGE_MAX_HEIGHT = getEnvNumber('IMAGE_MAX_HEIGHT', 2000)
 
 // =============================================================================
 // PDF LIMITS
@@ -50,37 +78,49 @@ export const IMAGE_MAX_HEIGHT = 2000
  * Maximum raw PDF file size that fits within the API request limit after encoding.
  * The API has a 32MB total request size limit. Base64 encoding increases size by
  * ~33% (4/3), so 20MB raw → ~27MB base64, leaving room for conversation context.
+ *
+ * Override via env var: PDF_TARGET_RAW_SIZE
  */
-export const PDF_TARGET_RAW_SIZE = 20 * 1024 * 1024 // 20 MB
+export const PDF_TARGET_RAW_SIZE = getEnvNumber('PDF_TARGET_RAW_SIZE', 20 * 1024 * 1024) // 20 MB
 
 /**
  * Maximum number of pages in a PDF accepted by the API.
+ *
+ * Override via env var: API_PDF_MAX_PAGES
  */
-export const API_PDF_MAX_PAGES = 100
+export const API_PDF_MAX_PAGES = getEnvNumber('API_PDF_MAX_PAGES', 100)
 
 /**
  * Size threshold above which PDFs are extracted into page images
  * instead of being sent as base64 document blocks. This applies to
  * first-party API only; non-first-party always uses extraction.
+ *
+ * Override via env var: PDF_EXTRACT_SIZE_THRESHOLD
  */
-export const PDF_EXTRACT_SIZE_THRESHOLD = 3 * 1024 * 1024 // 3 MB
+export const PDF_EXTRACT_SIZE_THRESHOLD = getEnvNumber('PDF_EXTRACT_SIZE_THRESHOLD', 3 * 1024 * 1024) // 3 MB
 
 /**
  * Maximum PDF file size for the page extraction path. PDFs larger than
  * this are rejected to avoid processing extremely large files.
+ *
+ * Override via env var: PDF_MAX_EXTRACT_SIZE
  */
-export const PDF_MAX_EXTRACT_SIZE = 100 * 1024 * 1024 // 100 MB
+export const PDF_MAX_EXTRACT_SIZE = getEnvNumber('PDF_MAX_EXTRACT_SIZE', 100 * 1024 * 1024) // 100 MB
 
 /**
  * Max pages the Read tool will extract in a single call with the pages parameter.
+ *
+ * Override via env var: PDF_MAX_PAGES_PER_READ
  */
-export const PDF_MAX_PAGES_PER_READ = 20
+export const PDF_MAX_PAGES_PER_READ = getEnvNumber('PDF_MAX_PAGES_PER_READ', 20)
 
 /**
  * PDFs with more pages than this get the reference treatment on @ mention
  * instead of being inlined into context.
+ *
+ * Override via env var: PDF_AT_MENTION_INLINE_THRESHOLD
  */
-export const PDF_AT_MENTION_INLINE_THRESHOLD = 10
+export const PDF_AT_MENTION_INLINE_THRESHOLD = getEnvNumber('PDF_AT_MENTION_INLINE_THRESHOLD', 10)
 
 // =============================================================================
 // MEDIA LIMITS
@@ -90,5 +130,7 @@ export const PDF_AT_MENTION_INLINE_THRESHOLD = 10
  * Maximum number of media items (images + PDFs) allowed per API request.
  * The API rejects requests exceeding this limit with a confusing error.
  * We validate client-side to provide a clear error message.
+ *
+ * Override via env var: API_MAX_MEDIA_PER_REQUEST
  */
-export const API_MAX_MEDIA_PER_REQUEST = 100
+export const API_MAX_MEDIA_PER_REQUEST = getEnvNumber('API_MAX_MEDIA_PER_REQUEST', 100)
