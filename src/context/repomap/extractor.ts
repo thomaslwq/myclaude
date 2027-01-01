@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'fs'
+import { readdirSync, readFileSync, statSync } from 'fs'
 import { dirname, extname, join, relative } from 'path'
 import type { FileSymbols, SymbolInfo, SymbolKind } from './types.js'
 
@@ -61,7 +61,7 @@ export function walkDir(
   function walk(dir: string): void {
     if (files.length >= maxFiles) return
     try {
-      const entries = Bun.readdirSync(dir, { withFileTypes: true })
+      const entries = readdirSync(dir, { withFileTypes: true })
       for (const entry of entries) {
         if (entry.isDirectory()) {
           if (!excludeDirs.has(entry.name)) {
